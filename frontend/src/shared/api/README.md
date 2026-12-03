@@ -4,11 +4,13 @@ HTTP-слой: один клиент, интерсепторы, разбор о�
 
 ## Логика (граф)
 
+```text
 `httpClient.send(schema, req)` — главный вход
  ├─ `applyInterceptors(req)` — по порядку: `csrfInterceptor` → `unauthorizedInterceptor`
  ├─ `fetch(base + path)`, `credentials: "include"`, `Content-Type: application/json`
  ├─ `!response.ok` → `HttpError(status, bodyText)` (первые 200 символов)
  └─ `schema.parse(await response.json())` → типизированный результат
+```
 
 `csrfInterceptor` — для не-GET читает cookie `XSRF-TOKEN` и ставит `X-CSRF-Token`; `unauthorizedInterceptor` — точка расширения 401 → refresh → retry один раз (в MVP без auth — no-op, контракт из `rules/react.md`).
 

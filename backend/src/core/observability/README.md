@@ -4,10 +4,12 @@
 
 ## Логика (граф)
 
+```text
 `TracerFactory.create(settings)`
  ├─ `TRACING_ENABLED=false` → `NoopTracer` (ничего не пишет)
  ├─ один флаг → сам бэкенд
  └─ оба флага → `CompositeTracer` (каждый вызов уходит во все бэкенды, `ExitStack` закрывает контексты в обратном порядке)
+```
 
 Контракт `Tracer` (порт DIP) — `enable`, `context`, `span`, `annotate`, `callbacks`, `flush`; реализации:
 - `PhoenixTracer` — OTel + `LangChainInstrumentor`, приватность через `TraceConfig(TRACE_HIDE_INPUTS, TRACE_HIDE_OUTPUTS)`, пачками или сразу по `TRACE_BATCH`.

@@ -4,11 +4,13 @@
 
 ## Логика (граф)
 
+```text
 `RagAgent.ask(вопрос, история, callbacks)`
  ├─ `stream()` — `ConversationBuilder.build(история)` + `HumanMessage(вопрос)` → `create_agent(...).stream(stream_mode="updates")`
  └─ `_collect(updates)` — по шагам графа
      ├─ `StepPrinter.render(update)` — строка журнала на каждое сообщение: решение, вызов инструмента, результат, ответ
      └─ `_answer_of(update)` — последний `AIMessage` без `tool_calls` = итоговый ответ
+```
 
 Как собирается: `kc_agent_builder` → `SearchToolFactory.create(store, top_k, name, description)` → `create_agent(модель, [инструмент], system_prompt)`.
 

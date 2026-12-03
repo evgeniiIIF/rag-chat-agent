@@ -4,6 +4,7 @@
 
 ## Логика (граф)
 
+```text
 Старт процесса
  ├─ `config.get_settings()` — единственное чтение env/.env, синглтон
  ├─ `observability.TracerFactory.create()` → `enable()`
@@ -11,6 +12,7 @@
 
 Один запрос
  `app` → `agent.RagAgent.ask(вопрос, история)` → `agent` + `history`
+```
 
 Почему так: `core` не импортирует `app` — перенос в другой проект без правок (Clean Architecture, зависимости внутрь).
 

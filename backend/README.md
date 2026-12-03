@@ -45,6 +45,7 @@ API: http://localhost:8000/docs (при старте около 20 секунд 
 
 ## Логика (граф)
 
+```text
 `uvicorn app.main:app` → `AppFactory.create()`
  ├─ срок жизни приложения (`_lifespan`)
  │   ├─ логи с trace_id
@@ -55,6 +56,7 @@ API: http://localhost:8000/docs (при старте около 20 секунд 
      ├─ `POST /chat` — вопрос → `ChatService` → агент → ответ + шаги → запись пары
      ├─ `GET /session/history`, `POST /session/reset` — история по `session_id`
      └─ `/health`, `/health/readiness` — жив / история отвечает
+```
 
 ## Структура
 

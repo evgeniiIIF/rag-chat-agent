@@ -4,15 +4,17 @@
 
 ## Логика (граф)
 
+```text
 `useChatPage()` — модель страницы
  ├─ `sessionId` — из localStorage один раз при монтировании (`session`)
  ├─ `useHistory(sessionId)` → `GET /session/history`
  │   └─ история пришла и сессия новая → `fromHistory` заполняет ленту один раз (`seededFor`), живую переписку не затирает
  ├─ `send()` → `useChat().mutateAsync` → `POST /chat`
  │   ├─ успех → сообщение с `response` (текст + шаги)
- │   └─ ошибка → сообщение «Не удалось получить ответ…»
+ │   └─ ошибка → сообщение «Не удалось получить ответ...»
  ├─ `clearChat()` → новый `session_id` + `POST /session/reset` для старой сессии
  └─ эффекты: автоскролл вниз, возврат фокуса в поле ввода
+```
 
 `types.ts` — zod-схемы = источник типов (`ChatResponse`, `ChatRequest`, `ChatHistory`, `ResetResponse`); лимит вопроса `QUESTION_MAX_CHARS = 2000` совпадает с backend `MESSAGE_MAX_CHARS`.
 

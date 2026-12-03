@@ -4,6 +4,7 @@
 
 ## Логика (граф)
 
+```text
 `RagIndexer.index(path)` — главный вход
  ├─ `_chunked(path)` в спане `rag.chunking`
  │   ├─ `DocumentLoader.load()` — Docling, `HierarchicalChunker`: абзац = чанк, список = один чанк
@@ -11,6 +12,7 @@
  │   └─ `ChunkDumper.dump()` — чанки в `.artifacts/chunks.md` для чтения глазами
  └─ `_embedded(chunks)` в спане `rag.embedding`
      └─ `InMemoryVectorStore.from_documents(chunks, EmbeddingsFactory.create())`
+```
 
 Ошибки: падение Docling не глотается — приложение не стартует без индекса (лучше явный отказ, чем пустые ответы).
 
