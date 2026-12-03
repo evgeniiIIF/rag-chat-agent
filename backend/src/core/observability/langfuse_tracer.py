@@ -36,7 +36,9 @@ class LangfuseTracer(Tracer):
 
     def context(self, trace_marks: TraceContext) -> AbstractContextManager[Any]:
         """Сессия, пользователь, теги и метаданные для всех шагов внутри блока with."""
-        return propagate_attributes(user_id=trace_marks.user_id or None, session_id=trace_marks.session_id or None, tags=trace_marks.tags, metadata=self._metadata(trace_marks))  # метки трассы
+        return propagate_attributes(
+            user_id=trace_marks.user_id or None, session_id=trace_marks.session_id or None, tags=trace_marks.tags, metadata=self._metadata(trace_marks)
+        )  # метки трассы
 
     def span(self, name: str, attributes: Mapping[str, Any] | None = None) -> AbstractContextManager[Any]:
         """Свой шаг: родитель для шагов агента внутри блока with."""
