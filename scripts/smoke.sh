@@ -3,7 +3,7 @@
 # Запуск из корня проекта: make smoke
 set -euo pipefail
 
-cd "$(dirname "$0")/.."  # корень проекта: здесь compose.yaml и .env
+cd "$(dirname "$0")/.."  # корень проекта: здесь docker-compose.yml и .env
 
 BASE=http://localhost:8000
 SESSION="smoke-$$"        # своя сессия на каждый прогон, чтобы не задеть рабочие

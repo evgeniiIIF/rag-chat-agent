@@ -7,7 +7,7 @@ description: "Task list for the RAG chat session feature"
 
 **Input**: Design documents from `specs/001-rag-chat-session/`
 
-**Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/`
+**Prerequisites**: `plan.md`, `spec.md`, `data-model.md`, `contracts/`
 
 **Tests**: включены, потому что план (Phase D) требует unit/API/e2e-проверки. Тестовые задачи идут до реализации и должны падать до неё.
 
@@ -23,7 +23,7 @@ description: "Task list for the RAG chat session feature"
 
 - Backend: `llm-lab/src/...`, тесты — `llm-lab/tests/...`
 - Frontend: `frontend/src/...`, тесты — `frontend/tests/...`
-- Запуск: `compose.yaml`, `.env.example`, `README.md` в корне
+- Запуск: `docker-compose.yml`, `.env.example`, `README.md` в корне
 
 ---
 
@@ -129,7 +129,7 @@ description: "Task list for the RAG chat session feature"
 
 - [X] T036 [P] [US3] Создать `frontend/nginx.conf` (SPA fallback, `/api/` → `http://backend:8000/`, `proxy_read_timeout 180s`) и скопировать его в runtime-слой `frontend/Dockerfile`
 - [X] T037 [P] [US3] Добавить dev-proxy `/api` → `http://localhost:8000` с очисткой префикса в `frontend/vite.config.ts`
-- [X] T038 [US3] Создать корневой `compose.yaml`: `backend` (build `llm-lab`, healthcheck, env_file), `frontend` (build `frontend`, порт 8080, healthcheck, `depends_on` healthy), `include` Phoenix/Langfuse по флагам (зависит от T036)
+- [X] T038 [US3] Создать корневой `docker-compose.yml`: `backend` (build `llm-lab`, healthcheck, env_file), `frontend` (build `frontend`, порт 8080, healthcheck, `depends_on` healthy), `include` Phoenix/Langfuse по флагам (зависит от T036)
 - [X] T039 [P] [US3] Создать корневой `.env.example` со всеми ключами backend и флагами `PHOENIX_ENABLE`/`LANGFUSE_ENABLE`; убедиться, что backend получает те же переменные через `env_file`
 - [X] T040 [P] [US3] Создать корневой `README.md`: одна команда запуска, порты, флаги, поведение истории при `restart` и `down`, ссылки на `quickstart.md`
 

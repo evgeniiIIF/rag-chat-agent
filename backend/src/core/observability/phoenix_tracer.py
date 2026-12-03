@@ -35,9 +35,9 @@ class PhoenixTracer(Tracer):
         self._settings = settings  # настройки приложения
         self._provider: TracerProvider | None = None  # провайдер появится после enable()
 
-    def context(self, info: TraceContext) -> AbstractContextManager[Any]:
+    def context(self, trace_marks: TraceContext) -> AbstractContextManager[Any]:
         """Метки трассы попадают во все спаны внутри блока with."""
-        return using_attributes(**info.as_dict())  # сессия, пользователь, теги, версия промпта
+        return using_attributes(**trace_marks.as_dict())  # сессия, пользователь, теги, версия промпта
 
     def span(self, name: str, attributes: Mapping[str, Any] | None = None) -> AbstractContextManager[Any]:
         """Свой шаг: родитель для спанов LangChain внутри блока with."""

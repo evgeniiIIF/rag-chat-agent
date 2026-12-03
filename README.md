@@ -2,6 +2,16 @@
 
 Пользователь задаёт вопрос в браузере, backend ищет ответ в документе `КЦ.docx` через RAG-агента и возвращает `answer` + `steps`. История пар «вопрос — ответ — шаги» хранится на сервере по `session_id` и восстанавливается после перезагрузки страницы.
 
+## Логика (поток)
+
+1. `docker compose up` → образы `backend` + `frontend`; backend при старте индексирует `КЦ.docx` (Docling → чанки → эмбеддинги → векторное хранилище в памяти).
+2. Браузер (`frontend`, nginx: статика + прокси `/api`) → `page/ChatPage` → `useChatPage`.
+3. `POST /api/chat` → `ChatRoutes` → `ChatService` → `RagAgent` (LangGraph: решает вызвать `search_document` 0..N раз) → ответ + шаги.
+4. `SessionStore` (SQLite `.state/history.sqlite3`) пишет пару только при успехе; `GET /session/history` отдаёт ленту после reload.
+5. Трассы — в Phoenix/Langfuse по флагам, логи с `trace_id`.
+
+Папки: `backend/src/core` — переносимое, `backend/src/app` — приложение, `frontend/src` — слои react, `scripts` — живой прогон.
+
 ## Запуск одной командой
 
 ```bash
@@ -47,7 +57,7 @@ PHOENIX_ENABLE=false     # true: поднять Phoenix и слать туда �
 LANGFUSE_ENABLE=false    # true: поднять Langfuse и слать туда трассы
 ```
 
-Флаги читают и `compose.yaml` (через `include`), и backend. Один `.env` в корне — источник для обоих.
+Флаги читают и `docker-compose.yml` (через `include`), и backend. Один `.env` в корне — источник для обоих.
 
 ## История сессии
 

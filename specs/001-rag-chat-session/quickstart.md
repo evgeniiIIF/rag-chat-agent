@@ -144,4 +144,4 @@ PLAYWRIGHT_BASE_URL=http://localhost:8080 npm run e2e
 | `422` на `/chat` | пустой/длинный вопрос или отсутствует `session_id` |
 | `502` на `/chat` | ключ/адрес LLM неверны или провайдер недоступен; смотреть логи backend |
 | История пуста после `up --build` | контейнер backend пересоздан — по уточнению B это ожидаемо |
-| Порт занят | изменить публикацию портов в `compose.yaml` (frontend 8080, backend 8000) |
+| Порт занят | изменить публикацию портов в `docker-compose.yml` (frontend 8080, backend 8000) |

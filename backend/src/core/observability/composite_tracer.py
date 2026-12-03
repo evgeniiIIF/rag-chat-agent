@@ -27,9 +27,9 @@ class CompositeTracer(Tracer):
         """Запомнить вложенные трассировщики."""
         self._tracers = tracers  # список трассировщиков
 
-    def context(self, info: TraceContext) -> AbstractContextManager[Any]:
+    def context(self, trace_marks: TraceContext) -> AbstractContextManager[Any]:
         """Метки трассы во всех бэкендах сразу."""
-        return self._enter_all([tracer.context(info) for tracer in self._tracers])  # контексты всех бэкендов
+        return self._enter_all([tracer.context(trace_marks) for tracer in self._tracers])  # контексты всех бэкендов
 
     def span(self, name: str, attributes: Mapping[str, Any] | None = None) -> AbstractContextManager[Any]:
         """Один и тот же шаг во всех бэкендах."""
@@ -57,6 +57,6 @@ class CompositeTracer(Tracer):
     def _enter_all(self, managers: list[AbstractContextManager[Any]]) -> Iterator[None]:
         """Войти во все контексты разом и выйти из них в обратном порядке."""
         with ExitStack() as stack:  # стек контекстов
-            for manager in managers:  # по всем контекстам
-                stack.enter_context(manager)  # войти
+            for context_manager in managers:  # по всем контекстам
+                stack.enter_context(context_manager)  # войти
             yield  # тело блока with выполняется здесь

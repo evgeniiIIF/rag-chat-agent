@@ -2,6 +2,14 @@
 
 React 18 + Vite 7 + TypeScript strict + zod 4 + react-query + Tailwind CSS + Vitest 5.
 
+## Логика (шаги)
+
+1. `app/main.tsx` — `QueryClientProvider` + `ChatPage`, высота shell по `visualViewport`; `app/env.ts` разбирает `VITE_*` через zod.
+2. `pages/ChatPage` — только раскладка; состояние берёт из `features/chat/useChatPage`.
+3. `features/chat` — `session` (id в localStorage), `stores` (react-query), `api` (`httpClient.send(schema)`), `useChatPage` (лента, отправка, история, «Новый чат»).
+4. `shared/api` — `HttpClient` + `csrf`/`unauthorized` interceptors; `shared/ui` — атомы `UIButton`/`UIInput`.
+5. `components` — презентационные блоки без fetch.
+
 ## Команды
 
 - `npm install` — зависимости

@@ -21,9 +21,6 @@ export interface ChatPageModel {
   clearChat: () => void; // «Новый чат»: новый session_id + сброс старого
 }
 
-let seq = 0; // счётчик id сообщений: нужен только как стабильный ключ списка
-const nextId = (): string => `m${String(++seq)}`; // id нового сообщения
-
 const FAILED_ANSWER = "Не удалось получить ответ. Попробуйте ещё раз."; // текст ошибки агента
 
 /** Реплика из истории сервера -> сообщение ленты (у ответа есть шаги). */
@@ -37,10 +34,12 @@ const fromHistory = (turn: ChatTurn, index: number): ChatMessage => ({
 export function useChatPage(): ChatPageModel {
   const [messages, setMessages] = useState<ChatMessage[]>([]); // лента: вопрос + ответ
   const [draft, setDraft] = useState(""); // текст в поле ввода
+  const [sessionId, setSessionId] = useState(getSessionId); // id сессии: читаем localStorage один раз при монтировании
+  const idSeq = useRef(0); // счётчик id сообщений: стабильный ключ списка
+  const nextId = (): string => `m${String(++idSeq.current)}`; // id нового сообщения
   const inputRef = useRef<HTMLInputElement>(null); // фокус в поле и возврат после ответа
   const scrollRef = useRef<HTMLDivElement>(null); // контейнер, который докручиваем вниз
   const seededFor = useRef<string | null>(null); // сессия, историю которой уже показали
-  const sessionId = getSessionId(); // id сессии из localStorage
   const historyQuery = useHistory(sessionId); // GET /session/history
   const { mutateAsync: sendTurn, isPending } = useChat(); // POST /chat
   const resetSession = useResetSession(); // POST /session/reset для старой сессии
@@ -75,7 +74,7 @@ export function useChatPage(): ChatPageModel {
     inputRef.current?.focus({ preventScroll: true });
     setMessages((prev) => [...prev, { id: nextId(), role: "user", text: question }]);
     try {
-      const response = await sendTurn({ question, session_id: getSessionId() });
+      const response = await sendTurn({ question, session_id: sessionId });
       setMessages((prev) => [
         ...prev,
         { id: nextId(), role: "assistant", text: response.answer, response },
@@ -86,9 +85,10 @@ export function useChatPage(): ChatPageModel {
   }
 
   function clearChat(): void {
-    const oldSession = getSessionId(); // сбрасываем на сервере именно её
-    resetSessionId(); // новый id в localStorage: следующая загрузка истории пустая
+    const oldSession = sessionId; // сбрасываем на сервере именно её
+    const fresh = resetSessionId(); // новый id в localStorage: следующая загрузка истории пустая
     seededFor.current = null;
+    setSessionId(fresh);
     setMessages([]);
     setDraft("");
     resetSession.mutate(oldSession);

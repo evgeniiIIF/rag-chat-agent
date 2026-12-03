@@ -1,0 +1,18 @@
+# dev-образ backend: код монтируется томом, uvicorn перезапускается на правках.
+# Запуск: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+FROM python:3.12-slim
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH"
+
+RUN pip install --no-cache-dir uv
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY src ./src
+RUN uv sync --frozen --no-dev
+
+# .state и .artifacts монтируются или создаются при старте; в dev пишем от root образа
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

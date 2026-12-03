@@ -11,10 +11,6 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: true,
-    hmr: {
-      path: "/__vite_hmr",
-      clientPort: 8081,
-    },
     proxy: {
       "/api": {
         target: "http://localhost:8000",

@@ -16,7 +16,7 @@ export function ChatMessageList({ messages, pending }: ChatMessageListProps): JS
       <div className="flex h-full flex-col items-center justify-center text-center">
         <p className="text-[15px] font-medium text-slate-200">Задайте вопрос</p>
         <p className="mt-1 text-[13px] text-slate-400">
-          Подскажу по процедуре банкротства, условиям и порядку работы.
+          Отвечу по документу — процедуре, условиям и порядку работы.
         </p>
       </div>
     );

@@ -4,14 +4,14 @@ from typing import Annotated  # тип параметра запроса
 
 from fastapi import APIRouter, HTTPException, Query, Request, status  # роутер, ошибка шлюза, query и коды ответов
 
-from app.chat_history import ChatHistory, ChatTurn, ResetResponse  # DTO истории
-from app.chat_request import ChatRequest  # тело запроса
+from app.chat_history import ChatHistory, HistoryMessage, ResetResponse  # DTO истории
+from app.chat_request import SESSION_ID_PATTERN, ChatRequest  # тело запроса и общий формат id сессии
 from app.chat_response import ChatResponse, HealthResponse  # тела ответов
 from core import TraceContext  # метки трассы
 from core.history import StoreUnavailableError  # история недоступна
 
 # session_id в query: та же проверка, что у ChatRequest
-SessionQuery = Annotated[str, Query(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
+SessionQuery = Annotated[str, Query(min_length=1, max_length=64, pattern=SESSION_ID_PATTERN)]
 
 
 # ─────────────────────────────────────────────────────────────
@@ -35,17 +35,19 @@ class ChatRoutes:
     def _chat(self, payload: ChatRequest, request: Request) -> ChatResponse:
         """Спросить агента: трасса с метками сессии и пользователя."""
         tracer = request.app.state.tracer  # трассировщик из состояния приложения
-        try:  # ошибку агента превращаем в понятный HTTP-ответ
+        try:  # ошибку агента превращаем в HTTP-ответ, но без потери причины
             with tracer.context(self._trace_context(payload)), tracer.span("api.chat", {"chat.question": payload.question}):  # метки + корневой шаг
                 result = request.app.state.chat_service.ask(payload.question, payload.session_id, tracer.callbacks())  # агент отвечает с историей
-        except Exception as error:  # граница HTTP: наружу не отдаём внутренние исключения
+        except StoreUnavailableError as error:  # история отвалилась: это не вина агента
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="История недоступна") from error
+        except Exception as error:  # прочие ошибки агента: наружу без внутренних деталей
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Агент не смог ответить") from error
         return ChatResponse(answer=result.answer, steps=result.steps)  # ответ и журнал шагов
 
     def _history(self, request: Request, session_id: SessionQuery) -> ChatHistory:
         """Вернуть историю сессии в хронологическом порядке."""
         turns = request.app.state.session_store.history(session_id)  # реплики из SQLite
-        messages = [ChatTurn(role=turn.role, content=turn.content, steps=turn.steps) for turn in turns]  # домен -> DTO
+        messages = [HistoryMessage(role=turn.role, content=turn.content, steps=turn.steps) for turn in turns]  # домен -> DTO
         return ChatHistory(session_id=session_id, messages=messages)  # ответ API
 
     def _reset(self, request: Request, session_id: SessionQuery) -> ResetResponse:

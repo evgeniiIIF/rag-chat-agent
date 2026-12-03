@@ -7,5 +7,3 @@ export const httpClient = new HttpClient(env.apiBaseUrl, [
   csrfInterceptor,
   unauthorizedInterceptor,
 ]);
-
-export { HttpError } from "./httpClient";

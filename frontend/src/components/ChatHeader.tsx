@@ -13,7 +13,7 @@ export function ChatHeader({ onNewChat }: ChatHeaderProps): JSX.Element {
         </div>
         <div className="min-w-0">
           <h1 className="truncate text-base font-semibold tracking-tight text-white sm:text-lg">Assistant</h1>
-          <p className="hidden text-xs text-slate-400 sm:block">Ответы по вашему документу v2</p>
+          <p className="hidden text-xs text-slate-400 sm:block">Ответы по документу</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

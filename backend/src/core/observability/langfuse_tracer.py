@@ -34,9 +34,9 @@ class LangfuseTracer(Tracer):
         """Запомнить настройки; клиент создаётся в enable()."""
         self._settings = settings  # настройки приложения
 
-    def context(self, info: TraceContext) -> AbstractContextManager[Any]:
+    def context(self, trace_marks: TraceContext) -> AbstractContextManager[Any]:
         """Сессия, пользователь, теги и метаданные для всех шагов внутри блока with."""
-        return propagate_attributes(user_id=info.user_id or None, session_id=info.session_id or None, tags=info.tags, metadata=self._metadata(info))  # метки трассы
+        return propagate_attributes(user_id=trace_marks.user_id or None, session_id=trace_marks.session_id or None, tags=trace_marks.tags, metadata=self._metadata(trace_marks))  # метки трассы
 
     def span(self, name: str, attributes: Mapping[str, Any] | None = None) -> AbstractContextManager[Any]:
         """Свой шаг: родитель для шагов агента внутри блока with."""
@@ -83,8 +83,8 @@ class LangfuseTracer(Tracer):
         if not ok:  # ключи отвергнуты
             logger.warning("Langfuse отверг ключи: проверь LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY и LANGFUSE_BASE_URL")  # что проверить
 
-    def _metadata(self, info: TraceContext) -> dict[str, str] | None:
+    def _metadata(self, trace_marks: TraceContext) -> dict[str, str] | None:
         """Метаданные только строками; версия промпта идёт сюда же."""
-        raw = {**(info.metadata or {}), "prompt_template_version": info.prompt_template_version}  # всё в одном словаре
+        raw = {**(trace_marks.metadata or {}), "prompt_template_version": trace_marks.prompt_template_version}  # всё в одном словаре
         flat = {key: str(value) for key, value in raw.items() if value not in ("", None)}  # без пустых, значения строками
         return flat or None  # пусто -> не передавать

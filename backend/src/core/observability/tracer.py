@@ -24,7 +24,7 @@ class Tracer(ABC):
         """Подключить бэкенд: инструментация, соединение."""
 
     # ДЕТАЛИ: необязательные точки расширения (по умолчанию ничего не делают).
-    def context(self, info: TraceContext) -> AbstractContextManager[Any]:
+    def context(self, trace_marks: TraceContext) -> AbstractContextManager[Any]:
         """Метки трассы (сессия, пользователь, теги) на время блока with."""
         return nullcontext()  # по умолчанию меток нет
 

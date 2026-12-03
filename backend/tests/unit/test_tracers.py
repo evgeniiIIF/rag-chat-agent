@@ -28,8 +28,8 @@ class RecordingTracer(Tracer):
     def enable(self) -> None:
         self.calls.append(("enable", None))
 
-    def context(self, info: TraceContext) -> AbstractContextManager[Any]:
-        self.calls.append(("context", info))
+    def context(self, trace_marks: TraceContext) -> AbstractContextManager[Any]:
+        self.calls.append(("context", trace_marks))
         return self._manager()
 
     def span(self, name: str, attributes: Mapping[str, Any] | None = None) -> AbstractContextManager[Any]:
@@ -115,9 +115,9 @@ def test_langfuse_tracer_omits_flush_hints_in_batch_mode() -> None:
 
 def test_langfuse_tracer_keeps_only_filled_metadata() -> None:
     tracer = LangfuseTracer(Settings())
-    info = TraceContext(session_id="s1", metadata={"пусто": "", "страница": 2}, prompt_template_version="v1")
+    marks = TraceContext(session_id="s1", metadata={"пусто": "", "страница": 2}, prompt_template_version="v1")
 
-    assert tracer._metadata(info) == {"страница": "2", "prompt_template_version": "v1"}
+    assert tracer._metadata(marks) == {"страница": "2", "prompt_template_version": "v1"}
 
 
 def test_langfuse_tracer_returns_none_for_empty_metadata() -> None:
