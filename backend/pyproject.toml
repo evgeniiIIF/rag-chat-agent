@@ -1,0 +1,67 @@
+[project]
+name = "rag-chat-backend"
+version = "0.1.0"
+description = "Шаблон проекта: LLM-агент с RAG, FastAPI, Phoenix и Langfuse"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2",
+    "pydantic-settings>=2",
+    "langchain>=1.0",
+    "langchain-openai",
+    "langgraph",
+    "langchain-docling>=3.0.0",
+    "docling-slim[format-docx]>=2.154.0",
+    "openinference-instrumentation",
+    "openinference-instrumentation-langchain>=0.1.90",
+    "opentelemetry-sdk>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "langfuse",
+    "fastapi",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+    "mypy>=2.4.1",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--cov --cov-report=term-missing"  # каждый прогон меряет покрытие
+
+[tool.coverage.run]
+source = ["src"]  # считаем только свой код
+
+[tool.coverage.report]
+fail_under = 80  # ниже 80% — падение check
+show_missing = true  # какие строки не покрыты
+
+[tool.mypy]
+strict = true  # проверка типов без компромиссов
+files = ["src"]  # только исходники: тесты не типизируем
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/core", "src/app"]
+
+[tool.ruff]
+line-length = 180
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["core", "app"]

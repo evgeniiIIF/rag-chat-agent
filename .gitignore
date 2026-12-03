@@ -1,0 +1,33 @@
+# --- env / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- python ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.artifacts/
+.state/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- frontend ---
+node_modules/
+coverage/
+playwright-report/
+test-results/
+
+# --- logs / os / ide ---
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

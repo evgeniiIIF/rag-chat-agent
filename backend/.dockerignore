@@ -1,0 +1,15 @@
+.venv
+.git
+.env
+.artifacts
+.state
+.pytest_cache
+tests
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+__pycache__
+*.pyc
+infra
+README.md

@@ -1,0 +1,44 @@
+# Весь проект одной командой: docker compose up --build
+# Один .env в корне: backend читает его через env_file, compose — для флагов include.
+name: rag-chat-agent
+
+include:
+  - path: backend/infra/phoenix/${PHOENIX_ENABLE:-false}.yml
+  - path: backend/infra/langfuse/${LANGFUSE_ENABLE:-false}.yml
+
+services:
+  backend:
+    build:
+      context: ./backend
+    env_file: .env
+    environment:
+      # внутри compose инструменты доступны по именам сервисов, а не по localhost
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+    ports:
+      - "8000:8000"
+    healthcheck:
+      # та же проверка, что в Dockerfile: история отвечает, а не только процесс жив
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health/readiness')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # 127.0.0.1, не localhost: busybox-wget идёт в ::1 и получает отказ
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped

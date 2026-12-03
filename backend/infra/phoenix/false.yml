@@ -1,0 +1,2 @@
+# Phoenix выключен (PHOENIX_ENABLE=false): ничего не поднимаем
+services: {}

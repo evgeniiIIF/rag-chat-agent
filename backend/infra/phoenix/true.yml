@@ -1,0 +1,17 @@
+# Phoenix включён (PHOENIX_ENABLE=true). UI: http://localhost:6006
+
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-22.0.1
+    container_name: llm-lab-phoenix
+    ports:
+    - 6006:6006
+    - 4317:4317
+    environment:
+    - PHOENIX_WORKING_DIR=/mnt/data
+    - PHOENIX_ENABLE_AUTH=false
+    volumes:
+    - phoenix_data:/mnt/data
+    restart: unless-stopped
+volumes:
+  phoenix_data: null
