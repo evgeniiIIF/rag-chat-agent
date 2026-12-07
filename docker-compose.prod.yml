@@ -1,0 +1,65 @@
+# Prod: наружу только nginx :80. Backend/frontend — expose.
+# Запуск: docker compose -f docker-compose.prod.yml up -d --build --wait
+name: rag-chat-agent
+
+services:
+  nginx:
+    build:
+      context: ./nginx
+    container_name: ragchat_nginx
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ragchat_backend
+    env_file: .env
+    environment:
+      # prod: observability выключена жёстко (контейнеров phoenix/langfuse на VPS нет)
+      TRACING_ENABLED: "false"
+      PHOENIX_ENABLE: "false"
+      LANGFUSE_ENABLE: "false"
+    expose:
+      - "8000"
+    volumes:
+      - ./backend/src/app/data:/app/data:ro
+      - state:/app/.state
+      - artifacts:/app/.artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(\"http://localhost:8000/health/readiness\", timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ragchat_frontend
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  state:
+  artifacts:
+
+networks:
+  default:
+    name: ragchat_net
