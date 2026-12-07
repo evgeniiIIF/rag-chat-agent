@@ -75,6 +75,16 @@ if [ "$NO_PUSH" -eq 0 ]; then
   fi
 fi
 
+# --- доставка локального .env на VPS (секреты не в git; шаблон не перетирает рабочий конфиг) ---
+if [ -f ./.env ]; then
+  log "scp .env → $SSH_USER@$SSH_HOST:$REMOTE_DIR/.env (с бэкапом)"
+  ssh -i "$SSH_KEY" -o ConnectTimeout=10 "$SSH_USER@$SSH_HOST" "mkdir -p  && [ -f /.env ] && cp /.env /.env.bak.61207-193944 || true" 2>&1 | sed "s/^/    /"
+  scp -i "$SSH_KEY" -o ConnectTimeout=10 ./.env "$SSH_USER@$SSH_HOST:$REMOTE_DIR/.env" 2>&1 | sed "s/^/    /"
+  ok ".env доставлен"
+else
+  warn "локального .env нет → на VPS будет шаблон .env.example (впиши ключи!)"
+fi
+
 log "ssh $SSH_USER@$SSH_HOST → remote deploy"
 ssh -i "$SSH_KEY" \
   -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
@@ -173,9 +183,9 @@ git clean -fd -e .env -e .env.prod 2>&1 | sed "s/^/    /" || true
 ok "code at $(git rev-parse --short HEAD) · $(git log -1 --pretty=%s)"
 
 if [ ! -f .env ]; then
-  warn ".env нет → cp .env.example .env"
+  warn ".env нет на VPS → cp .env.example .env (локальный .env не доставлен)"
   cp .env.example .env
-  warn "⚠ .env создан из шаблона. Впиши реальный OPENAI_API_KEY: nano $REMOTE_DIR/.env"
+  warn "⚠ .env из шаблона. Впиши реальный OPENAI_API_KEY: nano $REMOTE_DIR/.env"
 fi
 ok ".env present"
 
