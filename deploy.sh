@@ -78,7 +78,7 @@ fi
 # --- доставка локального .env на VPS (секреты не в git; шаблон не перетирает рабочий конфиг) ---
 if [ -f ./.env ]; then
   log "scp .env → $SSH_USER@$SSH_HOST:$REMOTE_DIR/.env (с бэкапом)"
-  ssh -i "$SSH_KEY" -o ConnectTimeout=10 "$SSH_USER@$SSH_HOST" "mkdir -p  && [ -f /.env ] && cp /.env /.env.bak.61207-193944 || true" 2>&1 | sed "s/^/    /"
+  ssh -i "$SSH_KEY" -o ConnectTimeout=10 "$SSH_USER@$SSH_HOST" 'mkdir -p '"$REMOTE_DIR"' && { [ -f '"$REMOTE_DIR"'/.env ] && cp '"$REMOTE_DIR"'/.env '"$REMOTE_DIR"'/.env.bak.$(date +%Y%m%d-%H%M%S) || true; }' 2>&1 | sed "s/^/    /"
   scp -i "$SSH_KEY" -o ConnectTimeout=10 ./.env "$SSH_USER@$SSH_HOST:$REMOTE_DIR/.env" 2>&1 | sed "s/^/    /"
   ok ".env доставлен"
 else
