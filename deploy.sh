@@ -135,54 +135,10 @@ echo "────────────────────────�
 
 [ -n "$REMOTE_DIR" ] || die "REMOTE_DIR empty"
 
-# --- авто-настройка доступа к GitHub на VPS (один раз) ---
-mkdir -p ~/.ssh && chmod 700 ~/.ssh
-touch ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
-if ! grep -q "^github.com " ~/.ssh/known_hosts 2>/dev/null; then
-  ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
-  ok "known_hosts: github.com добавлен"
-fi
-
-DEPLOY_KEY="$HOME/.ssh/github_deploy"
-if [ ! -f "$DEPLOY_KEY" ]; then
-  warn "deploy-ключа нет → генерирую $DEPLOY_KEY"
-  ssh-keygen -t ed25519 -f "$DEPLOY_KEY" -N "" -C "deploy@rag-chat-agent" >/dev/null 2>&1
-  chmod 600 "$DEPLOY_KEY"; chmod 644 "$DEPLOY_KEY.pub"
-  ok "deploy-ключ создан"
-fi
-
-# ssh config: github.com -> deploy-ключ (идемпотентно)
-SSH_CFG="$HOME/.ssh/config"
-touch "$SSH_CFG"; chmod 600 "$SSH_CFG"
-if ! grep -q "IdentityFile $DEPLOY_KEY" "$SSH_CFG" 2>/dev/null; then
-  {
-    echo "Host github.com"
-    echo "  IdentityFile $DEPLOY_KEY"
-    echo "  StrictHostKeyChecking accept-new"
-  } >> "$SSH_CFG"
-fi
-
-# проверка доступа к GitHub
-if ! ssh -T -o BatchMode=yes -o ConnectTimeout=10 git@github.com >/dev/null 2>&1; then
-  echo ""
-  echo "  ────────────────────────────────────────────────"
-  echo "  ! GitHub ещё не знает deploy-ключ этого VPS."
-  echo "  Скопируй публичный ключ и добавь его в: "
-  echo "    GitHub → репозиторий evgeniiIIF/rag-chat-agent → Settings → Deploy keys → Add (read-only)"
-  echo ""
-  echo "  Публичный ключ:"
-  cat "$DEPLOY_KEY.pub" | sed "s/^/    /"
-  echo ""
-  echo "  После добавления запусти ./deploy.sh снова."
-  echo "  ────────────────────────────────────────────────"
-  exit 2
-fi
-ok "GitHub: deploy-ключ принят"
-
-# авто-клон (ключ уже работает)
+# --- clone по HTTPS (без SSH-ключей) ---
 if [ ! -d "$REMOTE_DIR" ]; then
-  warn "папки $REMOTE_DIR нет → git clone (ветка $BRANCH)"
-  git clone -b "$BRANCH" git@github.com:evgeniiIIF/rag-chat-agent.git "$REMOTE_DIR" 2>&1 | sed "s/^/    /"
+  warn "папки $REMOTE_DIR нет → git clone по HTTPS (ветка $BRANCH)"
+  git clone -b "$BRANCH" https://github.com/evgeniiIIF/rag-chat-agent.git "$REMOTE_DIR" 2>&1 | sed "s/^/    /"
   ok "cloned $REMOTE_DIR"
 fi
 cd "$REMOTE_DIR" || die "cd $REMOTE_DIR failed"
