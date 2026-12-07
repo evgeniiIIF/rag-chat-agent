@@ -135,11 +135,18 @@ echo "────────────────────────�
 
 [ -n "$REMOTE_DIR" ] || die "REMOTE_DIR empty"
 
-# --- clone по HTTPS (без SSH-ключей) ---
-if [ ! -d "$REMOTE_DIR" ]; then
-  warn "папки $REMOTE_DIR нет → git clone по HTTPS (ветка $BRANCH)"
+# --- clone или обновление (HTTPS, без SSH-ключей) ---
+if [ ! -d "$REMOTE_DIR/.git" ]; then
+  warn "папки $REMOTE_DIR нет (или не git) → git clone по HTTPS (ветка $BRANCH)"
+  rm -rf "$REMOTE_DIR"
   git clone -b "$BRANCH" https://github.com/evgeniiIIF/rag-chat-agent.git "$REMOTE_DIR" 2>&1 | sed "s/^/    /"
   ok "cloned $REMOTE_DIR"
+else
+  warn "папка $REMOTE_DIR уже есть → git fetch + reset --hard origin/$BRANCH"
+  git -C "$REMOTE_DIR" fetch origin "$BRANCH" 2>&1 | sed "s/^/    /"
+  git -C "$REMOTE_DIR" reset --hard "origin/$BRANCH" 2>&1 | sed "s/^/    /"
+  git -C "$REMOTE_DIR" clean -fd -e .env -e .env.prod 2>&1 | sed "s/^/    /" || true
+  ok "updated $REMOTE_DIR"
 fi
 cd "$REMOTE_DIR" || die "cd $REMOTE_DIR failed"
 
