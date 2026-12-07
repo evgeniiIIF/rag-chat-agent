@@ -184,6 +184,12 @@ log "build --pull"
 build_with_retry
 ok "images built"
 
+log "cleanup: удаляю старые контейнеры по именам (idempotent)"
+for c in ragchat_nginx ragchat_backend ragchat_frontend; do
+  docker rm -f "$c" >/dev/null 2>&1 || true
+done
+ok "old containers removed (если были)"
+
 log "up -d --wait --remove-orphans"
 docker compose -f "$COMPOSE_FILE" up -d --wait --remove-orphans 2>&1 | sed "s/^/    /"
 ok "containers started"
