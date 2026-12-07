@@ -91,6 +91,7 @@ exec > >(stdbuf -oL tee -a "$DEPLOY_LOG") 2>&1
 
 log()  { printf "  \033[1;36m▸\033[0m %s\n" "$*"; }
 ok()   { printf "  \033[1;32m✔\033[0m %s\n" "$*"; }
+warn() { printf "  \033[1;33m!\033[0m %s\n" "$*"; }
 
 dump_diag() {
   [ -n "${COMPOSE_FILE:-}" ] && [ -f "${COMPOSE_FILE:-}" ] || return 0
