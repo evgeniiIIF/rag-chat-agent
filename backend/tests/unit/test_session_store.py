@@ -2,7 +2,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from core.history import ChatTurn, SessionStore
+from app.repositories import SessionStore
+from core.history import ChatTurn
 
 
 class Clock:

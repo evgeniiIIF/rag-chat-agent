@@ -1,6 +1,6 @@
-"""Пакет history: реплики диалога и SQLite-хранилище."""
+"""Пакет history: реплика диалога и порт хранилища."""
 
 from core.history.chat_turn import ChatTurn  # доменная реплика
-from core.history.session_store import SessionStore, StoreUnavailableError  # хранилище и его ошибка
+from core.history.session_repository import SessionRepository, StoreUnavailableError  # порт и его ошибка
 
-__all__ = ["ChatTurn", "SessionStore", "StoreUnavailableError"]  # публичный интерфейс пакета
+__all__ = ["ChatTurn", "SessionRepository", "StoreUnavailableError"]  # публичный интерфейс пакета

@@ -1,29 +1,35 @@
 # core/observability
 
-Трассировка (Phoenix, Langfuse) и логи с trace_id.
+## Логика
 
-## Логика (граф)
+1. Что делает — по флагам из `.env` выбирает, куда отправлять трассы: в Phoenix, в Langfuse, в оба или никуда. Отдельно настраивает логи, чтобы в каждой строке был `trace_id`.
 
-```text
-`TracerFactory.create(settings)`
- ├─ `TRACING_ENABLED=false` → `NoopTracer` (ничего не пишет)
- ├─ один флаг → сам бэкенд
- └─ оба флага → `CompositeTracer` (каждый вызов уходит во все бэкенды, `ExitStack` закрывает контексты в обратном порядке)
-```
+   Флаги читаются при старте приложения, а не при сборке Docker-образа: `TRACING_ENABLED` — общий выключатель, `PHOENIX_ENABLE` и `LANGFUSE_ENABLE` — выбор бэкендов. Те же флаги `docker-compose.yml` использует в `include`, чтобы поднять или не поднять контейнеры Phoenix и Langfuse.
 
-Контракт `Tracer` (порт DIP) — `enable`, `context`, `span`, `annotate`, `callbacks`, `flush`; реализации:
-- `PhoenixTracer` — OTel + `LangChainInstrumentor`, приватность через `TraceConfig(TRACE_HIDE_INPUTS, TRACE_HIDE_OUTPUTS)`, пачками или сразу по `TRACE_BATCH`.
-- `LangfuseTracer` — `get_client()`, `propagate_attributes` для меток, `CallbackHandler` строит граф LangGraph; недоступность — предупреждение в лог, не падение.
-- `NoopTracer` — заглушка.
+2. Entry point — `tracer_factory.py:TracerFactory.create(settings)`. Логи стартуют из `log_configurator.py:LogConfigurator.configure(level)`.
 
-Импорт Phoenix/Langfuse ленивый (`tracer_factory._phoenix/_langfuse`): без пакета и без флага приложение работает.
+3. Вход → Выход:
+   - вход: `Settings` с флагами и ключами, а на каждый запрос — `TraceContext` и атрибуты спана;
+   - выход: готовый `Tracer`, callbacks для LangChain, отправленные спаны и настроенный logging.
 
-Логи: `LogConfigurator.configure(level)` — единый формат с `[trace=...]`, шумные библиотеки (`docling`, `httpx`, `openai`, ...) приглушены до WARNING, кроме DEBUG. `TraceIdLogFilter` берёт trace_id текущего спана, без OTel пишет `-`.
+4. Цепочка вызовов:
+   1. `TracerFactory.create(settings)` — читает флаги из `.env` через `Settings`. Если `TRACING_ENABLED=false`, возвращает `NoopTracer`. Если включён один бэкенд, возвращает его. Если оба, собирает `CompositeTracer`. Импорт Phoenix и Langfuse ленивый: без флага их пакеты не нужны. В compose те же `PHOENIX_ENABLE` и `LANGFUSE_ENABLE` выбирают `backend/infra/phoenix/true.yml` или `false.yml` и аналогично для Langfuse.
+   2. `Tracer.enable()` — подключает выбранный бэкенд. Phoenix создаёт OTel-провайдер и включает `LangChainInstrumentor`. Langfuse настраивает клиент, проверяет доступность и при ошибке пишет warning, не роняя приложение. `CompositeTracer` вызывает `enable()` у каждого вложенного трассировщика.
+   3. `Tracer.context(trace_marks)` — привязывает к текущему блоку `with` сессию, пользователя, теги и метаданные. Phoenix использует `using_attributes`, Langfuse — `propagate_attributes`. `CompositeTracer` входит во все контексты через `ExitStack` и выходит из них в обратном порядке.
+   4. `Tracer.span(name, attributes)` — создаёт свой шаг внутри трассы. Без включённого бэкенда возвращает пустой контекст, поэтому вызов безопасен.
+   5. `Tracer.annotate(attributes)` — дописывает атрибуты в текущий шаг. `CompositeTracer` передаёт их каждому бэкенду.
+   6. `Tracer.callbacks()` — отдаёт обработчики для LangChain. Langfuse через `CallbackHandler` строит граф агента; остальные бэкенды возвращают пустой список.
+   7. `Tracer.flush()` — досылает накопленные данные перед выходом. `CompositeTracer` вызывает `flush()` у каждого вложенного трассировщика.
+   8. `LogConfigurator.configure(level)` — задаёт единый формат логов с `[trace=...]` и приглушает шумные библиотеки до WARNING.
+   9. `TraceIdLogFilter.filter(record)` — добавляет в запись `trace_id` текущего OTel-спана; если OTel нет, пишет `-`.
 
-## Файлы
-
-- `tracer.py` — порт `Tracer`.
-- `tracer_factory.py` — выбор по флагам.
-- `composite_tracer.py` / `noop_tracer.py` / `phoenix_tracer.py` / `langfuse_tracer.py` — реализации.
-- `trace_context.py` — `TraceContext`: сессия, пользователь, теги, метаданные, версия промпта.
-- `log_configurator.py` / `trace_id_log_filter.py` — логи.
+5. Файлы:
+   - `tracer.py` — общий интерфейс `Tracer`, от которого зависят остальные модули.
+   - `tracer_factory.py` — выбирает бэкенд по флагам и собирает `CompositeTracer`.
+   - `composite_tracer.py` — передаёт вызовы нескольким бэкендам сразу.
+   - `noop_tracer.py` — заглушка, когда трассировка выключена.
+   - `phoenix_tracer.py` — отправка трасс в Phoenix через OTel.
+   - `langfuse_tracer.py` — отправка трасс в Langfuse и callbacks для графа агента.
+   - `trace_context.py` — метки трассы: сессия, пользователь, теги, метаданные.
+   - `log_configurator.py` — формат и уровень логов.
+   - `trace_id_log_filter.py` — добавляет `trace_id` в каждую запись лога.

@@ -1,7 +1,7 @@
 # backend
 
 Шаблон проекта: LLM-агент по документу (RAG + LangGraph) за FastAPI, с трассировкой в Phoenix и Langfuse.
-Новый проект: скопировать папку, переименовать, заменить документ и промпт в `src/app/kc_agent_builder.py`.
+Новый проект: скопировать папку, переименовать, заменить документ и промпт в `src/app/kc_agent.py`.
 
 ## Запуск (всё в Docker)
 
@@ -27,7 +27,7 @@ API: http://localhost:8000/docs (при старте около 20 секунд 
     GET  /session/history?session_id=s1     # реплики и шаги
     POST /session/reset?session_id=s1       # идемпотентный сброс
 
-Данные лежат в SQLite `.state/history.sqlite3` внутри контейнера backend. `docker compose restart` и перезагрузка страницы историю сохраняют; `docker compose down` + `up` — очищают. TTL сессии 24 ч; лимит длины вопроса — `MESSAGE_MAX_CHARS` (по умолчанию 2000, читает `src/app/chat_request.py`).
+Данные лежат в SQLite `.state/history.sqlite3` внутри контейнера backend. `docker compose restart` и перезагрузка страницы историю сохраняют; `docker compose down` + `up` — очищают. TTL сессии 24 ч; лимит длины вопроса — 2000 символов, константа `QUESTION_MAX_CHARS` в `src/app/dto/chat_request_dto.py` (не env: это лимит протокола, его же держит фронт).
 
 ## Флаги в .env (только они)
 
@@ -43,20 +43,23 @@ API: http://localhost:8000/docs (при старте около 20 секунд 
     uv run uvicorn app.main:app --reload           # адреса Phoenix и Langfuse из корневого .env; контейнер backend при этом остановить
     make check                                     # из корня: ruff, mypy --strict, pytest с покрытием, e2e, аудит
 
-## Логика (граф)
+## Логика
 
-```text
-`uvicorn app.main:app` → `AppFactory.create()`
- ├─ срок жизни приложения (`_lifespan`)
- │   ├─ логи с trace_id
- │   ├─ трассировщик по флагам (Phoenix / Langfuse / оба / ничего)
- │   ├─ `SessionStore` — SQLite-история и очистка истёкших сессий
- │   └─ `KcAgentBuilder` — документ → чанки → хранилище → инструмент → агент
- └─ маршруты `ChatRoutes`
-     ├─ `POST /chat` — вопрос → `ChatService` → агент → ответ + шаги → запись пары
-     ├─ `GET /session/history`, `POST /session/reset` — история по `session_id`
-     └─ `/health`, `/health/readiness` — жив / история отвечает
-```
+1. Что делает — поднимает FastAPI-сервис с агентом по документу: вопрос → поиск по КЦ.docx → ответ с шагами, история сессии в SQLite.
+2. Entry point — `uvicorn app.main:app`, то есть `app/main.py:create_app()`.
+3. Вход → Выход:
+   - вход: HTTP-запросы и `.env` (читается при старте приложения);
+   - выход: JSON-ответы и файл `.state/history.sqlite3` внутри контейнера.
+4. Цепочка вызовов:
+   1. `create_app()` — приложение и маршруты `api_router`.
+   2. `lifespan` — `_start`: логи с trace_id, трассировщик по флагам, `SessionStore` с очисткой истёкших сессий, `create_kc_agent` (документ → чанки → хранилище → инструмент → агент).
+   3. `POST /chat` — `ChatService` → агент → ответ и шаги → запись пары в историю.
+   4. `GET /session/history`, `POST /session/reset` — история по `session_id`.
+   5. `/health` — процесс жив; `/health/readiness` — история отвечает.
+5. Файлы:
+   - `src/core/` — переносимые блоки, см. `src/core/README.md`.
+   - `src/app/` — приложение и его слои, см. `src/app/README.md`.
+   - `tests/` — unit- и API-тесты, см. `tests/README.md`.
 
 ## Структура
 
@@ -66,8 +69,15 @@ API: http://localhost:8000/docs (при старте около 20 секунд 
       observability/        трассировка: Phoenix, Langfuse, оба сразу; логи с trace_id
       rag/                  загрузка (Docling), нарезка, эмбеддинги, индексация
       agent/                агент LangGraph, инструмент поиска, вывод шагов, контекст диалога
-      history/              пары «вопрос — ответ — шаги» в SQLite, TTL и сброс
-    src/app/                приложение: FastAPI, ChatService, документ, промпт, имя инструмента
+      history/              реплика истории и порт хранилища (реализация — в app/repositories)
+    src/app/                приложение: FastAPI и его слои
+      api/                  роутеры: /chat, /session/*, /health
+      dto/                  DTO границы на pydantic (*Dto / *_dto.py)
+      services/             сценарии: ChatService
+      repositories/         SQLite-история сессий
+      create_app.py         сборка приложения, lifespan, зависимости
+      dependencies.py       Dependencies и провайдеры для Depends
+      kc_agent.py           документ, промпт и имя инструмента КЦ
     tests/                   unit- и API-тесты без сети и вызова LLM (покрытие ≥ 80% — гейт в pyproject)
     Dockerfile              образ приложения
     infra/phoenix, infra/langfuse   контейнеры наблюдаемости (true.yml / false.yml), включаются из корневого compose

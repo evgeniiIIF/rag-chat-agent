@@ -1,4 +1,4 @@
-"""SQLite-хранилище пар «вопрос — ответ». Читать класс SessionStore."""
+"""SQLite-реализация порта истории. Читать класс SessionStore."""
 
 from __future__ import annotations  # отложенные аннотации типов
 
@@ -11,12 +11,9 @@ from pathlib import Path  # путь к файлу БД
 from pydantic import TypeAdapter  # проверка JSON-массива шагов
 
 from core.history.chat_turn import ChatTurn  # доменная реплика
+from core.history.session_repository import StoreUnavailableError  # ошибка порта: её ловит API
 
 STEP_ADAPTER = TypeAdapter(list[str])  # шаги читаем и пишем одним типом
-
-
-class StoreUnavailableError(RuntimeError):
-    """Файл истории недоступен: нет прав, диск, битая БД."""
 
 
 # ─────────────────────────────────────────────────────────────

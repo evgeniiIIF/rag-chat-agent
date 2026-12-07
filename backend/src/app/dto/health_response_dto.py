@@ -1,4 +1,6 @@
-"""Тело ответа /chat. Читать класс ChatResponse."""
+"""Ответы healthcheck. Читать класс HealthResponseDto."""
+
+from typing import Literal  # допускаются ровно два состояния
 
 from pydantic import BaseModel  # модель данных
 
@@ -6,14 +8,7 @@ from pydantic import BaseModel  # модель данных
 # ─────────────────────────────────────────────────────────────
 # ФАСАД: единственное место, куда смотреть.
 # ─────────────────────────────────────────────────────────────
-class ChatResponse(BaseModel):
-    """Ответ агента и журнал его шагов."""
-
-    answer: str  # итоговый ответ
-    steps: list[str]  # шаги агента: решение, поиск, результат, ответ
-
-
-class HealthResponse(BaseModel):
+class HealthResponseDto(BaseModel):
     """Состояние сервиса для healthcheck compose и Docker."""
 
-    status: str  # ok — живой; ready — база истории отвечает
+    status: Literal["ok", "ready"]  # ok — живой; ready — база истории отвечает

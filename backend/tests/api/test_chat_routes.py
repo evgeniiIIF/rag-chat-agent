@@ -1,9 +1,11 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.chat_routes import ChatRoutes
+from app.api import api_router
+from app.dependencies import Dependencies
+from app.dto.chat_request_dto import QUESTION_MAX_CHARS
 from core import NoopTracer
-from core.agent import AgentResult
+from core.agent import AgentFailedError, AgentResult
 from core.history import StoreUnavailableError
 
 
@@ -39,10 +41,8 @@ class StubStore:
 
 def make_client(service: RecordingChatService, store: StubStore | None = None) -> TestClient:
     app = FastAPI()
-    app.state.chat_service = service
-    app.state.tracer = NoopTracer()
-    app.state.session_store = store if store is not None else StubStore()
-    app.include_router(ChatRoutes().router())
+    app.state.dependencies = Dependencies(tracer=NoopTracer(), session_store=store if store is not None else StubStore(), chat_service=service)
+    app.include_router(api_router)
     return TestClient(app)
 
 
@@ -75,14 +75,14 @@ def test_chat_rejects_too_long_question() -> None:
     service = RecordingChatService(AgentResult(answer="x", steps=[]))
 
     with make_client(service) as client:
-        response = client.post("/chat", json={"question": "x" * 2001, "session_id": "session-1"})
+        response = client.post("/chat", json={"question": "x" * (QUESTION_MAX_CHARS + 1), "session_id": "session-1"})
 
     assert response.status_code == 422
     assert service.calls == []
 
 
 def test_chat_returns_502_when_agent_fails() -> None:
-    service = RecordingChatService(error=RuntimeError("agent down"))
+    service = RecordingChatService(error=AgentFailedError("RuntimeError"))
 
     with make_client(service) as client:
         response = client.post("/chat", json={"question": "С какого года?", "session_id": "session-1"})

@@ -16,7 +16,7 @@
  └─ эффекты: автоскролл вниз, возврат фокуса в поле ввода
 ```
 
-`types.ts` — zod-схемы = источник типов (`ChatResponse`, `ChatRequest`, `ChatHistory`, `ResetResponse`); лимит вопроса `QUESTION_MAX_CHARS = 2000` совпадает с backend `MESSAGE_MAX_CHARS`.
+`types.ts` — zod-схемы = источник типов (`ChatResponse`, `ChatRequest`, `ChatHistory`, `ResetResponse`); лимит вопроса `QUESTION_MAX_CHARS = 2000` совпадает с константой backend `app/dto/chat_request_dto.py:QUESTION_MAX_CHARS`.
 
 Ошибки: разбор ответа через `schema.parse` — битый JSON падает сразу, а не превращается в `any`; сброс сессии идемпотентен, его ошибка только показывает баннер.
 

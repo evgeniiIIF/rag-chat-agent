@@ -1,4 +1,4 @@
-# Весь проект одной командой: docker compose up --build
+# Весь проект одной командой: docker compose up (dev: hot-reload). Первый раз: docker compose up --build
 # Один .env в корне: backend читает его через env_file, compose — для флагов include.
 name: rag-chat-agent
 
@@ -10,6 +10,10 @@ services:
   backend:
     build:
       context: ./backend
+      dockerfile: Dockerfile.dev        # dev: код монтируется, uvicorn --reload
+    volumes:
+      - ./backend/src:/app/src          # правки src/*.py (включая промпт) подхватываются без --build
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/src"]
     env_file: .env
     environment:
       # внутри compose инструменты доступны по именам сервисов, а не по localhost

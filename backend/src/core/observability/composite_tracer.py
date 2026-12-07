@@ -21,7 +21,7 @@ class CompositeTracer(Tracer):
     # ГЛАВНЫЙ МЕТОД: включить все вложенные трассировщики.
     def enable(self) -> None:
         """Включить трассировку везде."""
-        self._each(Tracer.enable)  # у каждого вызвать enable
+        self._each(lambda tracer: tracer.enable())  # именно экземпляр: базовый Tracer.enable — пустой abstractmethod
 
     def __init__(self, tracers: list[Tracer]) -> None:
         """Запомнить вложенные трассировщики."""
@@ -45,7 +45,7 @@ class CompositeTracer(Tracer):
 
     def flush(self) -> None:
         """Дослать буферы везде."""
-        self._each(Tracer.flush)  # у каждого вызвать flush
+        self._each(lambda tracer: tracer.flush())  # именно экземпляр: базовый Tracer.flush — no-op
 
     # ДЕТАЛИ: ниже фасада.
     def _each(self, action: Callable[[Tracer], None]) -> None:

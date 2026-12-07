@@ -3,16 +3,20 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.chat_routes import ChatRoutes
+from app.api import api_router
+from app.dependencies import Dependencies
+from app.repositories import SessionStore
 from core import NoopTracer
-from core.history import SessionStore
+
+
+class ChatServiceStub:
+    """Маршрутам истории сценарий чата не нужен: подставляем пустышку."""
 
 
 def make_client(store: SessionStore) -> TestClient:
     app = FastAPI()
-    app.state.session_store = store
-    app.state.tracer = NoopTracer()
-    app.include_router(ChatRoutes().router())
+    app.state.dependencies = Dependencies(tracer=NoopTracer(), session_store=store, chat_service=ChatServiceStub())
+    app.include_router(api_router)
     return TestClient(app)
 
 

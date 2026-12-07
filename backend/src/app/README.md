@@ -1,39 +1,31 @@
 # app
 
-Приложение: FastAPI, сценарий чата, документ и промпт КЦ.
+Слой приложения: FastAPI, роуты, сценарий чата, история в SQLite и всё, что специфично для КЦ.
 
-## Логика (граф)
+## Логика
 
-```text
-`main.app = AppFactory.create()`
- ├─ `_with_routes` → `ChatRoutes().router()`: `POST /chat`, `GET /session/history`, `POST /session/reset`, `GET /health`, `GET /health/readiness`
- └─ `_lifespan` — старт
-     ├─ `LogConfigurator().configure(LOG_LEVEL)`
-     ├─ `TracerFactory.create().enable()` → `app.state.tracer`
-     ├─ `SessionStore(...)` + `purge_expired()` → `app.state.session_store`
-     ├─ `KcAgentBuilder.build()`: `RagIndexer.index(КЦ.docx)` → инструмент → `RagAgent`, схема в `.artifacts/agent_graph.md`
-     └─ `ChatService(agent, store)` → `app.state.chat_service`
-   остановка: `tracer.flush()`
-```
+1. Что делает — собирает FastAPI-приложение: читает `Settings` из `.env`, индексирует `data/КЦ.docx`, строит агента и обслуживает `/chat`, `/session/*`, `/health`, `/health/readiness`.
+2. Entry point — `main.py:app = create_app()`, дальше uvicorn `app.main:app`.
+3. Вход → Выход:
+   - вход: HTTP-запросы (JSON и query), `Settings` из `.env`;
+   - выход: JSON-ответы и записи в SQLite `.state/history.sqlite3`;
+   - конфигурация: `.env` читается один раз при старте приложения (`create_app._start`), не при `docker build`; лимит вопроса — не env, а константа протокола `dto/chat_request_dto.py:QUESTION_MAX_CHARS` (2000), его же держит фронт.
+4. Цепочка вызовов:
+   1. `create_app()` — `FastAPI(lifespan=...)` плюс `api.api_router` со всеми маршрутами.
+   2. `lifespan` — `asyncio.to_thread(_start, app)`: индексация документа, SQLite и сеть не блокируют event loop.
+   3. `_start` — `LogConfigurator.configure`, `_tracer`, `_session_store`, `create_kc_agent`, `ChatService`; всё складывается в `Dependencies` и `app.state.dependencies`.
+   4. Маршруты получают зависимости через `dependencies.get_*` и `Depends`; сам `app.state` читает только `get_dependencies`.
+   5. `POST /chat` — `ChatService.ask`; `StoreUnavailableError` → 503, `AgentFailedError` → 502.
+   6. Остановка — `tracer.flush()` тоже в отдельном потоке.
+5. Файлы:
+   - `main.py` — точка входа для uvicorn.
+   - `create_app.py` — `create_app`, `lifespan` и сборка зависимостей при старте.
+   - `dependencies.py` — `Dependencies` и провайдеры `get_*` для `Depends`.
+   - `kc_agent.py` — `create_kc_agent`: документ, промпт, имя и описание инструмента (единственное место, специфичное для КЦ).
+   - `data/КЦ.docx` — документ для индексации.
+   - `api/` — тонкие роутеры, см. `api/README.md`.
+   - `dto/` — DTO границы (`*Dto` / `*_dto.py`), см. `dto/README.md`.
+   - `services/` — сценарии, см. `services/README.md`.
+   - `repositories/` — SQLite-история, см. `repositories/README.md`.
 
-Запрос `POST /chat`
-
-```text
-`ChatRequest` (pydantic: вопрос 1..MESSAGE_MAX_CHARS после trim, `session_id` по маске) → `ChatRoutes._chat`
- ├─ `tracer.context(TraceContext(session, user, tags=["api"]))` + `span("api.chat")`
- ├─ `ChatService.ask` → `SessionStore.history` → `RagAgent.ask` → `SessionStore.append` (только при успехе)
- ├─ `StoreUnavailableError` → 503 «История недоступна»
- └─ прочие исключения → 502 «Агент не смог ответить» (детали не отдаём наружу)
-```
-
-Почему так: роуты тонкие (валидация + вызов сервиса), бизнес-логики и SQL в них нет; DTO (`chat_request`, `chat_response`, `chat_history`) — только на границе, домен (`core.history.ChatTurn`) от pydantic не зависит.
-
-## Файлы
-
-- `app_factory.py` — `AppFactory`: сборка приложения и lifespan.
-- `chat_routes.py` — `ChatRoutes`: маршруты, коды 502/503, healthcheck.
-- `chat_service.py` — `ChatService.ask`: история → агент → сохранение пары.
-- `chat_request.py` / `chat_response.py` / `chat_history.py` — DTO и лимиты (`SESSION_ID_PATTERN`, `QUESTION_MAX_CHARS`).
-- `kc_agent_builder.py` — `KcAgentBuilder`: документ, промпт, имя и описание инструмента (единственное место, специфичное для КЦ).
-- `main.py` — точка входа `uvicorn app.main:app`.
-- `data/КЦ.docx` — документ для индексации.
+Почему так: имена и связи слоёв — канон FastAPI из `rules/fastapi.md` (api → services → repositories, DTO отдельно), поэтому роуты тонкие, бизнес-логики и SQL в них нет; сборка — функции, а не классы-фабрики: `create_app()` и `create_kc_agent()` вызываются один раз, состояние в объекты-фабрики заворачивать не нужно (KISS, `rules/architecture.md`).

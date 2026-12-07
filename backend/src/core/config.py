@@ -48,7 +48,6 @@ class Settings(BaseSettings):
     session_db_path: str = Field(default=".state/history.sqlite3", alias="SESSION_DB_PATH")  # файл SQLite с историей
     session_ttl_hours: int = Field(default=24, ge=1, alias="SESSION_TTL_HOURS")  # сколько часов живёт сессия
     session_history_limit: int = Field(default=30, ge=1, alias="SESSION_HISTORY_LIMIT")  # сообщений истории для агента (15 пар)
-    message_max_chars: int = Field(default=2000, ge=1, alias="MESSAGE_MAX_CHARS")  # максимум символов в вопросе
 
     # --- Наблюдаемость: что включено (те же флаги читает docker compose) ---
     tracing_enabled: bool = Field(default=True, alias="TRACING_ENABLED")  # главный выключатель трассировки

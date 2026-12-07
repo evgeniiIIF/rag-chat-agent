@@ -8,7 +8,7 @@ export const chatResponseSchema = z.object({
 
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
 
-/** Лимит вопроса совпадает с backend (`MESSAGE_MAX_CHARS`): больше — 422. */
+/** Лимит вопроса совпадает с backend (константа `QUESTION_MAX_CHARS`): больше — 422. */
 export const QUESTION_MAX_CHARS = 2000;
 
 /** Вопрос и сессия: история живёт на сервере, клиент её не присылает. */

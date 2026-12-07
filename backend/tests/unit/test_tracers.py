@@ -92,7 +92,7 @@ def test_composite_tracer_forwards_every_call_to_all_backends() -> None:
     tracer.callbacks()
     tracer.flush()
 
-    assert names(first.calls) == ["context", "enter", "span", "enter", "annotate", "exit", "exit", "callbacks"]  # enable() и flush() зовутся у базового Tracer — их в журнале нет
+    assert names(first.calls) == ["enable", "context", "enter", "span", "enter", "annotate", "exit", "exit", "callbacks", "flush"]
     assert first.calls == second.calls
 
 

@@ -2,9 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from app.chat_service import ChatService
+from app.repositories import SessionStore
+from app.services import ChatService
 from core.agent import AgentResult
-from core.history import ChatTurn, SessionStore
+from core.history import ChatTurn
 
 
 class StubAgent:
