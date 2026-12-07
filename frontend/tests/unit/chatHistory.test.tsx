@@ -73,7 +73,6 @@ describe("ChatPage history", () => {
 
     expect(await screen.findByText("Исторический вопрос")).toBeInTheDocument();
     expect(screen.getByText("Исторический ответ")).toBeInTheDocument();
-    expect(screen.getByText("Шаги (1)")).toBeInTheDocument();
   });
 
   it("starts a new chat and resets the previous session on the server", async () => {

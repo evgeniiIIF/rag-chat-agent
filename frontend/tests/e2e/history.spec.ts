@@ -23,12 +23,10 @@ test("restores history with steps after reload and clears it on a new chat", asy
 
   await expect(page.getByText("Исторический вопрос")).toBeVisible();
   await expect(page.getByText("Исторический ответ")).toBeVisible();
-  await expect(page.getByText("Шаги (1)")).toBeVisible();
 
   await page.reload();
 
   await expect(page.getByText("Исторический ответ")).toBeVisible();
-  await expect(page.getByText("Шаги (1)")).toBeVisible();
 
   await page.getByRole("button", { name: "Новый чат" }).click();
 

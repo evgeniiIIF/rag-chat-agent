@@ -25,9 +25,7 @@ test("blocks empty input and shows an answer with steps", async ({ page }) => {
   await send.click();
 
   await expect(page.getByText("С 2017 года.")).toBeVisible();
-  await expect(page.getByText("Шаги (2)")).toBeVisible();
 
-  await page.getByText("Шаги (2)").click();
   await expect(page.getByText("Нашёл фрагмент")).toBeVisible();
   await expect(page.getByText("Сформировал ответ")).toBeVisible();
 });

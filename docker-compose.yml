@@ -33,16 +33,19 @@ services:
   frontend:
     build:
       context: ./frontend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     ports:
-      - "8080:80"
+      - "8080:5173"
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      # 127.0.0.1, не localhost: busybox-wget идёт в ::1 и получает отказ
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ > /dev/null || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 10s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
